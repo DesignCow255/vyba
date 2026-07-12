@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Business {
+  id                  String   @id @default(uuid())
+  name                String
+  category            String
+  description         String?
+  email               String?  @unique
+  phone               String?
+  locationLat         Float?
+  locationLng         Float?
+  address             String?
+  city                String   @default("Dar es Salaam")
+  region              String?
+  logoUrl             String?
+  coverUrl            String?
+  openingHours        Json?
+  subscriptionTier    String   @default("free")
+  subscriptionExpires DateTime?
+  isApproved          Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  liveStatus LiveStatus?
+  events     Event[]
+  bookings   Booking[]
+}
+
+model LiveStatus {
+  id            String   @id @default(uuid())
+  businessId    String   @unique
+  business      Business @relation(fields: [businessId], references: [id])
+  statusType    String?
+  statusMessage String?
+  isLive        Boolean  @default(false)
+  lastUpdated   DateTime @default(now())
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id])
+  title       String
+  description String?
+  eventDate   DateTime
+  price       Float?
+  capacity    Int?
+  isFeatured  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  bookings    Booking[]
+}
+
+model Booking {
+  id              String   @id @default(uuid())
+  eventId         String?
+  event           Event?   @relation(fields: [eventId], references: [id])
+  businessId      String
+  business        Business @relation(fields: [businessId], references: [id])
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  bookingDate     DateTime @default(now())
+  eventDate       DateTime
+  guests          Int      @default(1)
+  status          String   @default("pending")
+  paymentStatus   String   @default("pending")
+  paymentReference String?
+}
+
+model User {
+  id          String   @id @default(uuid())
+  phone       String   @unique
+  email       String?  @unique
+  name        String?
+  fcmToken    String?
+  createdAt   DateTime @default(now())
+  bookings    Booking[]
+}
